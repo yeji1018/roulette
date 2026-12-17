@@ -4,197 +4,192 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리끼리 룰렛</title>
-<meta name="claude:search" content="친구끼리 같은 링크에 들어가 매 분 0초에 동시에 돌아가는 룰렛 페이지. 서버 없이 시각과 항목으로 결과를 계산해서 모든 기기에서 같은 결과가 나와요. 빨간 바탕에 노랑, 흰색, 파랑 칸으로 나뉜 큰 원판과 다음 추첨까지 남은 초가 보이고, 항목을 바꾸면 항목 코드로 서로 같은지 확인해요. 돌림판, 복불복, 벌칙 룰렛, 내기 룰렛.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<meta name="description" content="친구끼리 같은 링크에 들어가 누구든 돌리기를 누르면 모두의 화면에서 같이 돌아가는 룰렛.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ef4b3f,#4a1714);--ink:light-dark(#1b1b1b,#f6eee9);--sub:light-dark(#6b5a57,#c9b3ae);--card:light-dark(#ffffff,#2a100e);--line:light-dark(#f1dcd9,#5a2a25);--y:#ffd23f;--b:#2b4bd6}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;
+  --basement:light-dark(#f3f4f5,#16171b);--layer:light-dark(#ffffff,#1d2025);--field:light-dark(#f7f8f9,#2b2e35);
+  --ink:light-dark(#1a1c20,#f3f4f5);--sub:light-dark(#555d6d,#b0b3ba);--muted:light-dark(#868b94,#868b94);
+  --line:light-dark(#eeeff1,#2b2e35);--stroke:light-dark(#dcdee3,#393d46);
+  --brand:#ff6600;--brand-press:#e14d00;--brand-weak:light-dark(#fff2ec,#31241f);--brand-ink:light-dark(#e14d00,#ff9e65);
+  --critical:light-dark(#fa342c,#ff6e60);--positive:light-dark(#079171,#22b27f);--focus:#5e98fe;
+  --maple:#d52b1e;--leaf-soft:light-dark(#fed4d2,#4f2624);--hill:light-dark(#e2e5e9,#24272d);--pine:light-dark(#cfd3d9,#2f333a)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-button,textarea{font:inherit}
-button{min-height:44px;border:0;border-radius:12px;cursor:pointer;padding:0 16px;font-weight:700}
-button:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+body{background:var(--basement);color:var(--ink);font:400 16px/22px Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;cursor:pointer;padding:0 16px;font-weight:700;background:none}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 56px}
+.card{background:var(--layer);border-radius:24px;padding:20px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="leaf" viewBox="0 0 100 100"><path d="M50 4 L58 20 L66 16 L63 38 L78 26 L80 34 L94 31 L88 46 L96 50 L72 68 L76 76 L54 73 L54 96 L46 96 L46 73 L24 76 L28 68 L4 50 L12 46 L6 31 L20 34 L22 26 L37 38 L34 16 L42 20 Z"/></symbol>
+</svg>
 
 <style>
-.top{padding:28px max(16px,5vw) 4px;text-align:center;color:#fff}
-.top h1{font:400 clamp(34px,7vw,52px)/1.05 "Black Han Sans",sans-serif;margin:0}
-.top p{margin:10px auto 0;max-width:34em;color:#ffe4e0}
-.clock{display:inline-flex;align-items:baseline;gap:10px;margin-top:16px;background:#1b1b1b;color:#fff;border-radius:999px;padding:8px 22px}
-.clock span{color:#ffd23f;font:400 30px/1 "Black Han Sans",sans-serif;min-width:1.4em;text-align:center}
-.stage{display:grid;place-items:center;padding:18px 16px 8px;overflow:hidden}
-.wheel{position:relative;width:min(86vw,440px);aspect-ratio:1}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 16px}
+.nav h1{margin:0;font-size:24px;line-height:32px;font-weight:700;display:flex;align-items:center;gap:8px}
+.nav h1 svg{width:24px;height:24px;fill:var(--maple)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9999px;background:var(--layer);color:var(--sub);font-size:13px;line-height:18px;font-weight:500;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.chip.on{color:var(--ink)}.chip.on i{background:var(--positive)}
+.hero{position:relative;overflow:hidden;text-align:center;padding:24px 20px 20px}
+.hero>p{margin:0 0 8px;color:var(--sub);font-size:14px;line-height:19px}
+.deco{position:absolute;fill:var(--leaf-soft);pointer-events:none}
+.stage{position:relative;display:grid;place-items:center;padding:14px 0 6px}
+.wheel{position:relative;width:min(100%,400px);aspect-ratio:1}
 #wh{width:100%;height:100%;display:block}
-.wheel .pin{position:absolute;left:50%;top:-10px;width:40px;height:50px;transform:translateX(-50%);z-index:2}
-.hub{position:absolute;inset:0;margin:auto;width:22%;height:22%;border-radius:50%;background:#fff;border:6px solid #1b1b1b;display:grid;place-items:center;text-align:center;font:400 clamp(13px,3.4vw,17px)/1.15 "Black Han Sans",sans-serif;color:#1b1b1b}
-#res{min-height:92px;padding:14px 16px 30px;text-align:center;color:#fff}
-#res small{display:block;color:#ffe4e0;font-size:15px}
-#res b{display:block;font:400 clamp(30px,7vw,46px)/1.1 "Black Han Sans",sans-serif;margin-top:4px}
-#res.pop b{animation:pop .5s ease-out}
-@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.pin{position:absolute;left:50%;top:-14px;width:46px;height:46px;transform:translateX(-50%) rotate(180deg);z-index:2;fill:var(--maple);stroke:#fff;stroke-width:5;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.hub{position:absolute;inset:0;margin:auto;width:22%;height:22%;border-radius:50%;background:#fff;border:5px solid var(--brand);padding:0;display:grid;place-items:center;font-size:18px;line-height:24px;font-weight:700;color:#e14d00;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#res{padding:18px 0 4px;min-height:96px}
+#res small{display:block;color:var(--muted);font-size:14px;line-height:19px}
+#res b{display:block;margin-top:6px;font-size:28px;line-height:38px;font-weight:700}
+#res.pop b{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.go{width:100%;height:52px;margin-top:8px;border-radius:12px;background:var(--brand);color:#fff;font-size:18px;line-height:24px}
+.go:active:not(:disabled){background:var(--brand-press)}
+.go:disabled{background:var(--stroke);color:var(--muted)}
+#warn{display:none;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--brand-weak);color:var(--brand-ink);font-size:14px;line-height:19px;text-align:left}
+#warn.on{display:block}
+.fall{position:absolute;top:-30px;width:22px;height:22px;fill:var(--maple);pointer-events:none;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--dx),520px) rotate(var(--r));opacity:0}}
 </style>
-<header class="top">
-  <h1>우리끼리 룰렛</h1>
-  <p>같은 링크에 들어온 사람 모두에게 매 분 0초에 동시에 돌아가고, 결과도 똑같이 나와요.</p>
-  <div class="clock" aria-live="off">다음 추첨까지 <span id="cd">--</span>초</div>
-</header>
-<section class="stage">
-  <div class="wheel">
-    <svg class="pin" viewBox="0 0 40 50" aria-hidden="true"><path d="M20 48 L4 10 A16 16 0 0 1 36 10 Z" fill="#1b1b1b"/><circle cx="20" cy="15" r="6" fill="#ffd23f"/></svg>
-    <svg id="wh" viewBox="0 0 400 400" role="img" aria-label="룰렛 원판"></svg>
-    <div class="hub" id="hub">대기 중</div>
-  </div>
-</section>
-<div id="res" aria-live="polite"><small>지난 결과</small><b id="rb">-</b></div>
+<div class="wrap">
+  <header class="nav">
+    <h1><svg aria-hidden="true"><use href="#leaf"/></svg>우리끼리 룰렛</h1>
+    <span class="chip" id="pill"><i></i><span id="who">연결 중</span></span>
+  </header>
+
+  <section class="card hero" id="hero">
+    <svg class="deco" style="width:44px;height:44px;left:-8px;top:54px;transform:rotate(-24deg)" aria-hidden="true"><use href="#leaf"/></svg>
+    <svg class="deco" style="width:30px;height:30px;right:-4px;top:150px;transform:rotate(18deg)" aria-hidden="true"><use href="#leaf"/></svg>
+    <svg class="deco" style="width:40px;height:40px;left:-10px;top:330px;transform:rotate(40deg)" aria-hidden="true"><use href="#leaf"/></svg>
+    <p>누구든 돌리기를 누르면 접속한 모두의 화면에서 같이 돌아가요.</p>
+    <div class="stage">
+      <div class="wheel">
+        <svg class="pin" viewBox="0 0 100 100" aria-hidden="true"><use href="#leaf"/></svg>
+        <svg id="wh" viewBox="0 0 400 400" role="img" aria-label="룰렛 원판"></svg>
+        <button class="hub" id="hub" type="button" aria-label="돌리기">GO</button>
+      </div>
+    </div>
+    <div id="res" aria-live="polite"><small>아직 결과가 없어요</small><b id="rb">-</b></div>
+    <button class="go" id="go" type="button">돌리기</button>
+    <div id="warn" role="alert"></div>
+  </section>
 
 <style>
-main{background:var(--card);padding:28px max(16px,5vw) 40px;border-radius:28px 28px 0 0}
-.grid{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));max-width:1000px;margin:0 auto}
-h2{font:400 24px/1.2 "Black Han Sans",sans-serif;margin:0 0 6px}
-.note{color:var(--sub);font-size:14px;margin:0 0 12px}
+.sec{margin-top:12px}
+h2{margin:0 0 4px;font-size:20px;line-height:27px;font-weight:700}
+.note{margin:0 0 16px;color:var(--sub);font-size:14px;line-height:19px}
 #list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-#list li{display:grid;grid-template-columns:32px minmax(0,1fr) 44px;gap:8px;align-items:center}
-.dot{width:32px;height:32px;border-radius:50%;border:2px solid #1b1b1b;display:grid;place-items:center;font-size:13px;font-weight:700}
-input[type=text]{width:100%;height:44px;font-size:16px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink)}
-input[type=text]:focus-visible{outline:3px solid var(--y);outline-offset:1px}
-.del{padding:0;background:transparent;color:var(--sub);border:2px solid var(--line);font-size:20px;line-height:1}
-.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px}
-.solid{background:#1b1b1b;color:#fff}
-:root[data-theme=dark] .solid{background:var(--y);color:#1b1b1b}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .solid{background:var(--y);color:#1b1b1b}}
-.err{color:#d0281c;font-size:14px;min-height:20px;margin:6px 0 0}
-:root[data-theme=dark] .err{color:#ff8a7e}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .err{color:#ff8a7e}}
-.share{margin-top:18px;padding:16px;border-radius:16px;background:light-dark(#fff4cc,#3a2a08)}
-.share p{margin:0 0 10px;font-size:15px}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.code{font-weight:700;background:var(--y);color:#1b1b1b;border-radius:10px;padding:6px 12px;letter-spacing:.06em}
-.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-#linkBox{display:none;margin-top:10px}
-#linkBox.on{display:block}
-#ok{color:var(--sub);font-size:14px}
+#list li{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:18px;font-weight:700;box-shadow:inset 0 0 0 1px var(--stroke)}
+input[type=text]{width:100%;height:48px;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid transparent;background:var(--field);color:var(--ink)}
+input[type=text]::placeholder{color:var(--muted)}
+input[type=text]:focus{border-color:var(--ink);outline:none}
+input:disabled{opacity:.6}
+.del{width:44px;padding:0;color:var(--muted);font-size:22px;font-weight:400;border-radius:10px}
+.del:hover:not(:disabled){background:var(--field)}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.sub-btn{height:48px;background:var(--brand-weak);color:var(--brand-ink)}
+.err{color:var(--critical);font-size:13px;line-height:18px;min-height:18px;margin:8px 0 0}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
+.ghost{height:40px;min-height:40px;border:1px solid var(--stroke);font-size:14px;font-weight:500}
+#saved{color:var(--muted);font-size:13px;line-height:18px}
 #hist{list-style:none;margin:0;padding:0}
-#hist li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-#hist li:first-child{font-weight:700}
-#hist li span:first-child{color:var(--sub);font-variant-numeric:tabular-nums}
-.how{margin:28px auto 0;max-width:1000px;color:var(--sub);font-size:14px}
-.how b{color:var(--ink)}
+#hist li{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line);font-size:16px;line-height:22px}
+#hist li:first-child{border-top:0;font-weight:700}
+#hist li:first-child span:last-child{color:var(--brand-ink)}
+#hist li span:first-child{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;font-size:14px}
+#hist li span:last-child{text-align:right}
+#hist:empty::before{content:"아직 돌린 기록이 없어요. 첫 번째로 돌려보세요.";color:var(--muted);font-size:14px}
+.land{display:block;width:100%;height:84px;margin-top:28px}
+.sign{margin:8px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:16px}
 </style>
-<main>
-  <div class="grid">
-    <section>
-      <h2>항목</h2>
-      <p class="note">2개에서 12개까지. 돌아가는 동안에는 잠시 편집이 잠겨요.</p>
-      <ol id="list"></ol>
-      <form class="add" id="addForm">
-        <input type="text" id="newItem" placeholder="가평 + 캠핑" maxlength="20" aria-label="새 항목">
-        <button class="solid" type="submit">추가</button>
-      </form>
-      <p class="err" id="err" role="alert"></p>
-      <div class="row">
-        <span>항목 코드</span><span class="code" id="code">----</span>
-        <button class="ghost" id="reset" type="button">기본값으로 되돌리기</button>
-      </div>
-      <div class="share">
-        <p>항목을 바꿨다면 이 링크를 단톡방에 보내세요. 친구가 열면 같은 항목이 들어간 룰렛이 떠요.</p>
-        <div class="row">
-          <button class="solid" id="copy" type="button">이 항목으로 링크 복사</button>
-          <span id="ok" aria-live="polite"></span>
-        </div>
-        <div id="linkBox"><input type="text" id="link" readonly aria-label="공유 링크"></div>
-      </div>
-    </section>
-    <section>
-      <h2>최근 결과</h2>
-      <p class="note">항목 코드가 같은 사람끼리는 똑같이 보여요.</p>
-      <ol id="hist"></ol>
-    </section>
-  </div>
-  <p class="how"><b>어떻게 같은 결과가 나오나요?</b> 서버 없이, 추첨 시각(분)과 항목으로 결과를 계산해요. 휴대폰 시각은 자동으로 맞춰져 있어서 모두 같은 순간에 같은 결과를 봐요. 항목 코드가 다르면 결과도 달라지니, 시작 전에 코드를 맞춰보세요.</p>
-</main>
+  <section class="card sec">
+    <h2>항목</h2>
+    <p class="note">2개에서 12개까지. 고치면 모두의 화면에 바로 반영돼요.</p>
+    <ol id="list"></ol>
+    <form class="add" id="addForm">
+      <input type="text" id="newItem" placeholder="가평 + 캠핑" maxlength="20" aria-label="새 항목">
+      <button class="sub-btn" type="submit">추가</button>
+    </form>
+    <p class="err" id="err" role="alert"></p>
+    <div class="foot"><button class="ghost" id="reset" type="button">기본값으로 되돌리기</button><span id="saved" aria-live="polite"></span></div>
+  </section>
 
+  <section class="card sec">
+    <h2>최근 결과</h2>
+    <p class="note">접속한 모두에게 똑같이 보여요.</p>
+    <ol id="hist"></ol>
+  </section>
+
+  <svg class="land" viewBox="0 0 560 84" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <path d="M0 84 L0 62 L70 26 L112 48 L170 10 L236 54 L290 30 L352 60 L420 18 L486 50 L560 34 L560 84 Z" fill="var(--hill)"/>
+    <path d="M170 10 L186 20 L176 22 L166 18 Z M420 18 L436 28 L426 30 L414 26 Z" fill="var(--layer)"/>
+    <g fill="var(--pine)">
+      <path d="M40 84 L52 52 L64 84 Z M46 68 L52 44 L58 68 Z"/>
+      <path d="M66 84 L76 60 L86 84 Z"/>
+      <path d="M470 84 L484 46 L498 84 Z M476 66 L484 38 L492 66 Z"/>
+      <path d="M500 84 L510 62 L520 84 Z"/>
+    </g>
+    <use href="#leaf" x="268" y="58" width="22" height="22" fill="var(--maple)"/>
+  </svg>
+  <p class="sign">friends, good food, and the road ahead</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 {
-const ROUND = 60000, SPIN = 4500, MAX = 12, MIN = 2;
-const PAGE = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : "https://yeji1018.github.io/roulette/";
+/* ▼ 수파베이스 프로젝트 값 두 개를 여기에 붙여넣으세요 ▼ */
+const SUPABASE_URL = "https://jjlxarhkhugzonhdzbjq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Dc75324h8szY6DKRhB1NtA_kCiKDUBE";
+/* ▲ 여기까지 ▲ */
+
+const ROOM = (decodeURIComponent(location.hash.slice(1)).replace(/[^a-z0-9-]/gi, "") || "main").slice(0, 40);
+const SPIN = 4500, MAX = 12, MIN = 2;
 const DEF = ["을왕리 + 조개구이", "강릉 + 회 카페", "포천 액티비티 온천 + 바베큐"];
-const KEY = "together-roulette-list-v2";
-const COLORS = ["#ffd23f", "#ffffff", "#2b4bd6"];
+const COLORS = ["#ff6600", "#ffe8db", "#ffffff"], INKS = ["#ffffff", "#1a1c20", "#1a1c20"];
 const $ = id => document.getElementById(id);
-const wh = $("wh"), cd = $("cd"), hub = $("hub"), res = $("res"), rb = $("rb"), hist = $("hist"), code = $("code");
-const list = $("list"), err = $("err"), newItem = $("newItem");
+const wh = $("wh"), hub = $("hub"), go = $("go"), res = $("res"), rb = $("rb"), hist = $("hist");
+const list = $("list"), err = $("err"), newItem = $("newItem"), warn = $("warn");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-let items = [], rot = 0, lastRound = null, spinningUntil = 0, locked = false;
+let items = DEF.slice(), rot = 0, spinning = false, sb = null, ch = null, history = [], seen = new Set(), saveTimer = null, pendingItems = null;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function hash(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const clean = arr => arr.map(s => String(s).trim()).filter(Boolean).slice(0, MAX);
-const live = () => clean(items);
-
-/* 항목 <-> 링크 코드 (영문 소문자+숫자만) */
-const B32 = "abcdefghijklmnopqrstuvwxyz234567";
-function encode(arr){
-  const bytes = new TextEncoder().encode(arr.join("\n"));
-  let bits = 0, val = 0, out = "r";
-  for (const b of bytes){ val = (val << 8) | b; bits += 8; while (bits >= 5){ out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
-  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
-  return out;
-}
-function decode(s){
-  if (!/^r[a-z2-7]+$/.test(s)) return null;
-  const bytes = []; let bits = 0, val = 0;
-  for (const ch of s.slice(1)){ val = (val << 5) | B32.indexOf(ch); bits += 5; if (bits >= 8){ bytes.push((val >>> (bits - 8)) & 255); bits -= 8; } }
-  try { const arr = clean(new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes)).split("\n")); return arr.length >= MIN ? arr : null; } catch (e) { return null; }
-}
-
-function result(round){
-  const it = live(), n = it.length;
-  const r = rng(hash(round + "|" + it.join("\n")));
-  const i = Math.floor(r() * n), a = 360 / n, jitter = (r() - 0.5) * a * 0.7;
-  return { i, angle: ((360 - (i * a + a / 2) + jitter) % 360 + 360) % 360 };
-}
+const clean = arr => (Array.isArray(arr) ? arr : []).map(s => String(s).trim()).filter(Boolean).slice(0, MAX);
 function colorOf(i, n){ let c = i % 3; if (i === n - 1 && c === 0 && n > 1) c = 1; return c; }
+function showWarn(t){ warn.textContent = t; warn.classList.toggle("on", !!t); }
+function hms(t){ const d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(v => String(v).padStart(2, "0")).join(":"); }
 
-function drawWheel(){
-  const it = live(), n = it.length;
-  code.textContent = (hash(it.join("\n")).toString(36).toUpperCase() + "0000").slice(0, 4);
-  if (n < MIN){
-    wh.innerHTML = '<circle cx="200" cy="200" r="192" fill="#fff" stroke="#1b1b1b" stroke-width="8"/><text x="200" y="300" text-anchor="middle" font-size="18" fill="#1b1b1b">항목을 2개 이상 넣어주세요</text>';
-    return;
-  }
+function drawWheel(arr){
+  const it = clean(arr), n = it.length;
+  if (n < MIN){ wh.innerHTML = '<circle cx="200" cy="200" r="193" fill="#fff" stroke="#e14d00" stroke-width="8"/>'; return; }
   const a = 360 / n, fs = n <= 4 ? 18 : n <= 6 ? 21 : n <= 9 ? 18 : 15, cap = n <= 4 ? 12 : 8;
   let h = "";
   it.forEach((t, i) => {
     const s = (i * a - 90) * Math.PI / 180, e = ((i + 1) * a - 90) * Math.PI / 180;
-    const x1 = 200 + 190 * Math.cos(s), y1 = 200 + 190 * Math.sin(s);
-    const x2 = 200 + 190 * Math.cos(e), y2 = 200 + 190 * Math.sin(e);
-    const c = colorOf(i, n);
+    const x1 = 200 + 190 * Math.cos(s), y1 = 200 + 190 * Math.sin(s), x2 = 200 + 190 * Math.cos(e), y2 = 200 + 190 * Math.sin(e);
+    const c = colorOf(i, n), tc = INKS[c];
     const cut = x => x.length > cap ? x.slice(0, cap - 1) + "…" : x;
     const parts = n <= 4 && t.includes("+") ? [t.slice(0, t.indexOf("+")).trim(), "+ " + t.slice(t.indexOf("+") + 1).trim()] : [t];
-    const tc = c === 2 ? "#ffffff" : "#1b1b1b", rotA = (i * a + a / 2 - 90).toFixed(2);
-    h += `<path d="M200 200 L${x1.toFixed(2)} ${y1.toFixed(2)} A190 190 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${COLORS[c]}" stroke="#1b1b1b" stroke-width="2"/>`;
+    h += `<path d="M200 200 L${x1.toFixed(2)} ${y1.toFixed(2)} A190 190 0 ${a > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${COLORS[c]}" stroke="#ffffff" stroke-width="3"/>`;
     if (n <= 4){
-      const mid = i * a + a / 2, flip = mid > 90 && mid < 270;
-      const ang = (flip ? mid + 180 : mid).toFixed(2), gap = fs + 8;
+      const mid = i * a + a / 2, flip = mid > 90 && mid < 270, ang = (flip ? mid + 180 : mid).toFixed(2), gap = fs + 8;
       parts.forEach((p, k) => {
         const y = 200 + (flip ? 112 : -112) + (k - (parts.length - 1) / 2) * gap;
-        h += `<text transform="rotate(${ang} 200 200)" x="200" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(p))}</text>`;
+        h += `<text transform="rotate(${ang} 200 200)" x="200" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="Pretendard, -apple-system, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(p))}</text>`;
       });
     } else {
-      parts.forEach((p, k) => {
-        const y = 200 + (k - (parts.length - 1) / 2) * (fs + 6);
-        h += `<text transform="rotate(${rotA} 200 200)" x="362" y="${y}" text-anchor="end" dominant-baseline="middle" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(p))}</text>`;
-      });
+      h += `<text transform="rotate(${(i * a + a / 2 - 90).toFixed(2)} 200 200)" x="362" y="200" text-anchor="end" dominant-baseline="middle" font-family="Pretendard, -apple-system, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(t))}</text>`;
     }
   });
-  h += '<circle cx="200" cy="200" r="192" fill="none" stroke="#1b1b1b" stroke-width="8"/>';
+  h += '<circle cx="200" cy="200" r="193" fill="none" stroke="#e14d00" stroke-width="8"/>';
   wh.innerHTML = h;
 }
 
@@ -202,144 +197,188 @@ function drawList(){
   const n = items.length;
   list.innerHTML = items.map((t, i) => {
     const c = colorOf(i, n);
-    return `<li><span class="dot" style="background:${COLORS[c]};color:${c === 2 ? "#fff" : "#1b1b1b"}">${i + 1}</span>` +
-      `<input type="text" id="item-${i}" data-i="${i}" value="${esc(t)}" maxlength="20" aria-label="${i + 1}번 항목"${locked ? " disabled" : ""}>` +
-      `<button class="del" type="button" data-del="${i}" aria-label="${i + 1}번 항목 삭제"${locked ? " disabled" : ""}>×</button></li>`;
+    return `<li><span class="dot" style="background:${COLORS[c]};color:${INKS[c]}">${i + 1}</span>` +
+      `<input type="text" id="item-${i}" data-i="${i}" value="${esc(t)}" maxlength="20" aria-label="${i + 1}번 항목"${spinning ? " disabled" : ""}>` +
+      `<button class="del" type="button" data-del="${i}" aria-label="${i + 1}번 항목 삭제"${spinning ? " disabled" : ""}>×</button></li>`;
   }).join("");
 }
 
-function save(){
-  try { localStorage.setItem(KEY, JSON.stringify(live())); } catch (e) {}
+function angleOf(s){
+  const n = clean(s.items).length, a = 360 / n;
+  return ((360 - (s.pick * a + a / 2) + s.jitter * a * 0.7) % 360 + 360) % 360;
 }
-function changed(redrawList){
-  if (redrawList) drawList();
-  drawWheel();
-  save();
-  $("linkBox").classList.remove("on");
-  $("ok").textContent = "";
-  if (lastRound !== null) jumpTo(lastRound);
-}
-function setLock(v){
-  locked = v;
-  list.querySelectorAll("input,button").forEach(el => el.disabled = v);
-  newItem.disabled = v;
-}
-
 function setRot(deg, animate){
   wh.style.transition = animate && !reduce.matches ? `transform ${SPIN}ms cubic-bezier(.12,.7,.08,1)` : "none";
   wh.style.transform = `rotate(${deg}deg)`;
   rot = deg;
 }
-function hhmm(t){ const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
-
-function showResult(round, fresh){
-  const it = live();
-  if (it.length < MIN){ rb.textContent = "-"; hist.innerHTML = ""; return; }
-  rb.textContent = it[result(round).i];
-  res.querySelector("small").textContent = hhmm(round) + " 결과";
-  if (fresh){ res.classList.remove("pop"); void res.offsetWidth; res.classList.add("pop"); }
-  let h = "";
-  for (let k = 0; k < 5; k++){ const r = round - k * ROUND; h += `<li><span>${hhmm(r)}</span><span>${esc(it[result(r).i])}</span></li>`; }
-  hist.innerHTML = h;
+function setSpinning(v){
+  spinning = v;
+  go.disabled = v; hub.disabled = v;
+  go.textContent = v ? "돌아가는 중..." : "돌리기";
+  list.querySelectorAll("input,button").forEach(el => el.disabled = v);
+  newItem.disabled = v; $("reset").disabled = v;
 }
-function jumpTo(round){
-  if (live().length < MIN){ showResult(round, false); return; }
-  setRot(result(round).angle, false);
-  showResult(round, false);
+function renderHist(){
+  hist.innerHTML = history.slice(0, 10).map(s => `<li><span>${hms(s.created_at)}</span><span>${esc(clean(s.items)[s.pick] ?? "-")}</span></li>`).join("");
 }
-function spin(round){
-  const target = result(round).angle;
-  const cur = ((rot % 360) + 360) % 360;
-  setRot(rot + 360 * 6 + (((target - cur) % 360) + 360) % 360, true);
-  setLock(true);
-  hub.textContent = "돌아가는 중";
-  spinningUntil = Date.now() + (reduce.matches ? 0 : SPIN);
-  setTimeout(() => { showResult(round, true); setLock(false); }, reduce.matches ? 50 : SPIN + 60);
+function showResult(s, fresh){
+  rb.textContent = clean(s.items)[s.pick] ?? "-";
+  res.querySelector("small").textContent = hms(s.created_at) + " 결과";
+  if (fresh){ res.classList.remove("pop"); void res.offsetWidth; res.classList.add("pop"); leaves(); }
 }
-function tick(){
-  const now = Date.now();
-  const cur = Math.floor(now / ROUND) * ROUND;
-  const left = Math.ceil((cur + ROUND - now) / 1000);
-  cd.textContent = left;
-  if (now >= spinningUntil) hub.textContent = left <= 5 ? left + "초 전" : "대기 중";
-  if (cur !== lastRound){
-    const first = lastRound === null;
-    lastRound = cur;
-    if (live().length >= MIN && !first && now - cur < 3000) spin(cur);
-    else jumpTo(cur);
+function leaves(){
+  if (reduce.matches) return;
+  const hero = $("hero");
+  for (let k = 0; k < 9; k++){
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("class", "fall"); s.setAttribute("aria-hidden", "true");
+    s.innerHTML = '<use href="#leaf"/>';
+    s.style.left = (8 + Math.random() * 84) + "%";
+    s.style.animationDelay = (Math.random() * 0.5) + "s";
+    s.style.setProperty("--dx", (Math.random() * 80 - 40) + "px");
+    s.style.setProperty("--r", (Math.random() * 540 - 270) + "deg");
+    const sz = 14 + Math.random() * 14; s.style.width = s.style.height = sz + "px";
+    hero.appendChild(s);
+    setTimeout(() => s.remove(), 3200);
   }
+}
+
+function onSpin(s){
+  if (!s || seen.has(s.id)) return;
+  seen.add(s.id);
+  history.unshift(s);
+  const age = Date.now() - new Date(s.created_at).getTime();
+  drawWheel(s.items);
+  if (age > SPIN + 2000){ setRot(angleOf(s), false); showResult(s, false); renderHist(); return; }
+  const cur = ((rot % 360) + 360) % 360;
+  setRot(rot + 360 * 6 + ((angleOf(s) - cur) % 360 + 360) % 360, true);
+  setSpinning(true);
+  res.querySelector("small").textContent = "두근두근...";
+  rb.textContent = "?";
+  setTimeout(() => {
+    showResult(s, true); renderHist(); setSpinning(false);
+    if (pendingItems){ items = pendingItems; pendingItems = null; drawList(); }
+    drawWheel(items);
+    setRot(rot, false);
+  }, reduce.matches ? 60 : SPIN + 80);
+}
+
+function onItems(arr){
+  const next = clean(arr);
+  if (next.length < MIN || JSON.stringify(next) === JSON.stringify(clean(items))) return;
+  if (spinning){ pendingItems = next; return; }
+  const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.i !== undefined;
+  items = next;
+  if (!focused) drawList();
+  drawWheel(items);
+}
+
+async function pushItems(){
+  const it = clean(items);
+  if (it.length < MIN){ err.textContent = "항목은 최소 2개가 필요해요."; return; }
+  if (!sb) return;
+  $("saved").textContent = "저장 중...";
+  const { error } = await sb.from("rooms").update({ items: it, updated_at: new Date().toISOString() }).eq("id", ROOM);
+  $("saved").textContent = error ? "저장하지 못했어요. 다시 시도해주세요." : "모두에게 반영됐어요";
+}
+function changed(redraw){
+  if (redraw) drawList();
+  drawWheel(items);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushItems, 500);
+}
+
+async function doSpin(){
+  if (spinning) return;
+  if (!sb){ showWarn("수파베이스 설정이 아직 안 됐어요. 파일 위쪽에 URL과 키를 넣어주세요."); return; }
+  clearTimeout(saveTimer);
+  if (saveTimer) await pushItems();
+  go.disabled = true; hub.disabled = true;
+  const { data, error } = await sb.rpc("spin", { room_id: ROOM });
+  if (error){
+    go.disabled = false; hub.disabled = false;
+    showWarn(/spinning/.test(error.message) ? "방금 누가 돌렸어요. 끝나면 다시 눌러주세요." : "돌리지 못했어요: " + error.message);
+    setTimeout(() => showWarn(""), 3500);
+    return;
+  }
+  onSpin(Array.isArray(data) ? data[0] : data);
 }
 
 /* 편집 */
 list.addEventListener("input", e => {
   const i = e.target.dataset.i;
   if (i === undefined) return;
-  items[+i] = e.target.value;
-  err.textContent = "";
-  changed(false);
+  items[+i] = e.target.value; err.textContent = "";
+  drawWheel(items);
 });
 list.addEventListener("change", e => {
   const i = e.target.dataset.i;
-  if (i !== undefined && !e.target.value.trim()){
+  if (i === undefined) return;
+  if (!e.target.value.trim()){
     if (items.length > MIN){ items.splice(+i, 1); changed(true); }
-    else { err.textContent = "항목은 최소 2개가 필요해요. 내용을 입력해주세요."; }
+    else err.textContent = "항목은 최소 2개가 필요해요. 내용을 입력해주세요.";
+    return;
   }
+  changed(false);
 });
 list.addEventListener("click", e => {
   const b = e.target.closest("[data-del]");
   if (!b) return;
   if (items.length <= MIN){ err.textContent = "항목은 최소 2개가 필요해요."; return; }
-  items.splice(+b.dataset.del, 1);
-  err.textContent = "";
-  changed(true);
+  items.splice(+b.dataset.del, 1); err.textContent = ""; changed(true);
 });
 $("addForm").addEventListener("submit", e => {
   e.preventDefault();
   const v = newItem.value.trim();
   if (!v){ err.textContent = "추가할 항목을 입력해주세요."; newItem.focus(); return; }
   if (items.length >= MAX){ err.textContent = "항목은 최대 12개까지 넣을 수 있어요."; return; }
-  items.push(v);
-  newItem.value = "";
-  err.textContent = "";
-  changed(true);
-  newItem.focus();
+  items.push(v); newItem.value = ""; err.textContent = ""; changed(true); newItem.focus();
 });
 newItem.addEventListener("input", () => { err.textContent = ""; });
 $("reset").addEventListener("click", () => { items = DEF.slice(); err.textContent = ""; changed(true); });
+go.addEventListener("click", doSpin);
+hub.addEventListener("click", doSpin);
 
-$("copy").addEventListener("click", async () => {
-  const it = live();
-  if (it.length < MIN){ err.textContent = "항목을 2개 이상 넣어주세요."; return; }
-  const c = encode(it);
-  try { location.hash = c; } catch (e) {}
-  const url = PAGE + "#" + c;
-  const box = $("linkBox"), inp = $("link"), ok = $("ok");
-  inp.value = url;
-  try { await navigator.clipboard.writeText(url); ok.textContent = "복사했어요. 단톡방에 붙여넣으세요."; box.classList.remove("on"); }
-  catch (e) { ok.textContent = "아래 링크를 길게 눌러 복사하세요."; box.classList.add("on"); inp.focus(); inp.select(); }
-});
-
-function fromHash(){
-  const arr = decode(decodeURIComponent((location.hash || "").slice(1)));
-  if (arr){ items = arr; changed(true); return true; }
-  return false;
-}
-addEventListener("hashchange", fromHash);
-
-function start(data){
-  if (!fromHash()){
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-    const base = Array.isArray(data.items) ? data.items : Array.isArray(saved) ? saved : DEF;
-    items = clean(base).length >= MIN ? clean(base) : DEF.slice();
-    drawList(); drawWheel();
+async function init(){
+  drawList(); drawWheel(items);
+  if (!window.supabase || /^여기에/.test(SUPABASE_URL) || /^여기에/.test(SUPABASE_KEY)){
+    $("who").textContent = "설정 필요";
+    showWarn("수파베이스 URL과 키가 아직 안 들어갔어요. index.html 위쪽 두 줄에 붙여넣어주세요.");
+    return;
   }
-  tick();
-  setInterval(tick, 200);
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let { data: room, error } = await sb.from("rooms").select("items").eq("id", ROOM).maybeSingle();
+  if (error){ $("who").textContent = "연결 실패"; showWarn("연결하지 못했어요: " + error.message); return; }
+  if (!room){ await sb.from("rooms").insert({ id: ROOM, items: DEF }); room = { items: DEF }; }
+  items = clean(room.items).length >= MIN ? clean(room.items) : DEF.slice();
+  drawList(); drawWheel(items);
+
+  const { data: last } = await sb.from("spins").select("*").eq("room", ROOM).order("id", { ascending: false }).limit(10);
+  history = (last || []).slice();
+  history.forEach(s => seen.add(s.id));
+  if (history[0]){
+    drawWheel(history[0].items); setRot(angleOf(history[0]), false); showResult(history[0], false);
+    drawWheel(items);
+    if (JSON.stringify(clean(history[0].items)) !== JSON.stringify(items)) setRot(0, false);
+  }
+  renderHist();
+
+  const me = Math.random().toString(36).slice(2);
+  ch = sb.channel("roulette-" + ROOM, { config: { presence: { key: me } } })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "spins", filter: "room=eq." + ROOM }, p => onSpin(p.new))
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: "id=eq." + ROOM }, p => onItems(p.new.items))
+    .on("presence", { event: "sync" }, () => {
+      const n = Object.keys(ch.presenceState()).length;
+      $("who").textContent = `${n}명 접속 중`;
+      $("pill").classList.add("on");
+    })
+    .subscribe(async status => {
+      if (status === "SUBSCRIBED") await ch.track({ at: Date.now() });
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT"){ $("who").textContent = "실시간 연결 끊김"; $("pill").classList.remove("on"); }
+    });
 }
-const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ items: items.slice() }));
-hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+init();
 }
 </script>
 </body>
