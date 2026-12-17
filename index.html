@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리끼리 룰렛</title>
+<meta name="claude:search" content="친구끼리 같은 링크에 들어가 매 분 0초에 동시에 돌아가는 룰렛 페이지. 서버 없이 시각과 항목으로 결과를 계산해서 모든 기기에서 같은 결과가 나와요. 빨간 바탕에 노랑, 흰색, 파랑 칸으로 나뉜 큰 원판과 다음 추첨까지 남은 초가 보이고, 항목을 바꾸면 항목 코드로 서로 같은지 확인해요. 돌림판, 복불복, 벌칙 룰렛, 내기 룰렛.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ef4b3f,#4a1714);--ink:light-dark(#1b1b1b,#f6eee9);--sub:light-dark(#6b5a57,#c9b3ae);--card:light-dark(#ffffff,#2a100e);--line:light-dark(#f1dcd9,#5a2a25);--y:#ffd23f;--b:#2b4bd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,textarea{font:inherit}
+button{min-height:44px;border:0;border-radius:12px;cursor:pointer;padding:0 16px;font-weight:700}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:28px max(16px,5vw) 4px;text-align:center;color:#fff}
+.top h1{font:400 clamp(34px,7vw,52px)/1.05 "Black Han Sans",sans-serif;margin:0}
+.top p{margin:10px auto 0;max-width:34em;color:#ffe4e0}
+.clock{display:inline-flex;align-items:baseline;gap:10px;margin-top:16px;background:#1b1b1b;color:#fff;border-radius:999px;padding:8px 22px}
+.clock span{color:#ffd23f;font:400 30px/1 "Black Han Sans",sans-serif;min-width:1.4em;text-align:center}
+.stage{display:grid;place-items:center;padding:18px 16px 8px;overflow:hidden}
+.wheel{position:relative;width:min(86vw,440px);aspect-ratio:1}
+#wh{width:100%;height:100%;display:block}
+.wheel .pin{position:absolute;left:50%;top:-10px;width:40px;height:50px;transform:translateX(-50%);z-index:2}
+.hub{position:absolute;inset:0;margin:auto;width:22%;height:22%;border-radius:50%;background:#fff;border:6px solid #1b1b1b;display:grid;place-items:center;text-align:center;font:400 clamp(13px,3.4vw,17px)/1.15 "Black Han Sans",sans-serif;color:#1b1b1b}
+#res{min-height:92px;padding:14px 16px 30px;text-align:center;color:#fff}
+#res small{display:block;color:#ffe4e0;font-size:15px}
+#res b{display:block;font:400 clamp(30px,7vw,46px)/1.1 "Black Han Sans",sans-serif;margin-top:4px}
+#res.pop b{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+</style>
+<header class="top">
+  <h1>우리끼리 룰렛</h1>
+  <p>같은 링크에 들어온 사람 모두에게 매 분 0초에 동시에 돌아가고, 결과도 똑같이 나와요.</p>
+  <div class="clock" aria-live="off">다음 추첨까지 <span id="cd">--</span>초</div>
+</header>
+<section class="stage">
+  <div class="wheel">
+    <svg class="pin" viewBox="0 0 40 50" aria-hidden="true"><path d="M20 48 L4 10 A16 16 0 0 1 36 10 Z" fill="#1b1b1b"/><circle cx="20" cy="15" r="6" fill="#ffd23f"/></svg>
+    <svg id="wh" viewBox="0 0 400 400" role="img" aria-label="룰렛 원판"></svg>
+    <div class="hub" id="hub">대기 중</div>
+  </div>
+</section>
+<div id="res" aria-live="polite"><small>지난 결과</small><b id="rb">-</b></div>
+
+<style>
+main{background:var(--card);padding:28px max(16px,5vw) 40px;border-radius:28px 28px 0 0}
+.grid{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));max-width:1000px;margin:0 auto}
+h2{font:400 24px/1.2 "Black Han Sans",sans-serif;margin:0 0 6px}
+.note{color:var(--sub);font-size:14px;margin:0 0 12px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#list li{display:grid;grid-template-columns:32px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.dot{width:32px;height:32px;border-radius:50%;border:2px solid #1b1b1b;display:grid;place-items:center;font-size:13px;font-weight:700}
+input[type=text]{width:100%;height:44px;font-size:16px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+input[type=text]:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.del{padding:0;background:transparent;color:var(--sub);border:2px solid var(--line);font-size:20px;line-height:1}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.solid{background:#1b1b1b;color:#fff}
+:root[data-theme=dark] .solid{background:var(--y);color:#1b1b1b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .solid{background:var(--y);color:#1b1b1b}}
+.err{color:#d0281c;font-size:14px;min-height:20px;margin:6px 0 0}
+:root[data-theme=dark] .err{color:#ff8a7e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .err{color:#ff8a7e}}
+.share{margin-top:18px;padding:16px;border-radius:16px;background:light-dark(#fff4cc,#3a2a08)}
+.share p{margin:0 0 10px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.code{font-weight:700;background:var(--y);color:#1b1b1b;border-radius:10px;padding:6px 12px;letter-spacing:.06em}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+#linkBox{display:none;margin-top:10px}
+#linkBox.on{display:block}
+#ok{color:var(--sub);font-size:14px}
+#hist{list-style:none;margin:0;padding:0}
+#hist li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+#hist li:first-child{font-weight:700}
+#hist li span:first-child{color:var(--sub);font-variant-numeric:tabular-nums}
+.how{margin:28px auto 0;max-width:1000px;color:var(--sub);font-size:14px}
+.how b{color:var(--ink)}
+</style>
+<main>
+  <div class="grid">
+    <section>
+      <h2>항목</h2>
+      <p class="note">2개에서 12개까지. 돌아가는 동안에는 잠시 편집이 잠겨요.</p>
+      <ol id="list"></ol>
+      <form class="add" id="addForm">
+        <input type="text" id="newItem" placeholder="가평 + 캠핑" maxlength="20" aria-label="새 항목">
+        <button class="solid" type="submit">추가</button>
+      </form>
+      <p class="err" id="err" role="alert"></p>
+      <div class="row">
+        <span>항목 코드</span><span class="code" id="code">----</span>
+        <button class="ghost" id="reset" type="button">기본값으로 되돌리기</button>
+      </div>
+      <div class="share">
+        <p>항목을 바꿨다면 이 링크를 단톡방에 보내세요. 친구가 열면 같은 항목이 들어간 룰렛이 떠요.</p>
+        <div class="row">
+          <button class="solid" id="copy" type="button">이 항목으로 링크 복사</button>
+          <span id="ok" aria-live="polite"></span>
+        </div>
+        <div id="linkBox"><input type="text" id="link" readonly aria-label="공유 링크"></div>
+      </div>
+    </section>
+    <section>
+      <h2>최근 결과</h2>
+      <p class="note">항목 코드가 같은 사람끼리는 똑같이 보여요.</p>
+      <ol id="hist"></ol>
+    </section>
+  </div>
+  <p class="how"><b>어떻게 같은 결과가 나오나요?</b> 서버 없이, 추첨 시각(분)과 항목으로 결과를 계산해요. 휴대폰 시각은 자동으로 맞춰져 있어서 모두 같은 순간에 같은 결과를 봐요. 항목 코드가 다르면 결과도 달라지니, 시작 전에 코드를 맞춰보세요.</p>
+</main>
+
+<script>
+{
+const ROUND = 60000, SPIN = 4500, MAX = 12, MIN = 2;
+const PAGE = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : "https://yeji1018.github.io/roulette/";
+const DEF = ["을왕리 + 조개구이", "강릉 + 회 카페", "포천 액티비티 온천 + 바베큐"];
+const KEY = "together-roulette-list-v2";
+const COLORS = ["#ffd23f", "#ffffff", "#2b4bd6"];
+const $ = id => document.getElementById(id);
+const wh = $("wh"), cd = $("cd"), hub = $("hub"), res = $("res"), rb = $("rb"), hist = $("hist"), code = $("code");
+const list = $("list"), err = $("err"), newItem = $("newItem");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+let items = [], rot = 0, lastRound = null, spinningUntil = 0, locked = false;
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function hash(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const clean = arr => arr.map(s => String(s).trim()).filter(Boolean).slice(0, MAX);
+const live = () => clean(items);
+
+/* 항목 <-> 링크 코드 (영문 소문자+숫자만) */
+const B32 = "abcdefghijklmnopqrstuvwxyz234567";
+function encode(arr){
+  const bytes = new TextEncoder().encode(arr.join("\n"));
+  let bits = 0, val = 0, out = "r";
+  for (const b of bytes){ val = (val << 8) | b; bits += 8; while (bits >= 5){ out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+function decode(s){
+  if (!/^r[a-z2-7]+$/.test(s)) return null;
+  const bytes = []; let bits = 0, val = 0;
+  for (const ch of s.slice(1)){ val = (val << 5) | B32.indexOf(ch); bits += 5; if (bits >= 8){ bytes.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  try { const arr = clean(new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes)).split("\n")); return arr.length >= MIN ? arr : null; } catch (e) { return null; }
+}
+
+function result(round){
+  const it = live(), n = it.length;
+  const r = rng(hash(round + "|" + it.join("\n")));
+  const i = Math.floor(r() * n), a = 360 / n, jitter = (r() - 0.5) * a * 0.7;
+  return { i, angle: ((360 - (i * a + a / 2) + jitter) % 360 + 360) % 360 };
+}
+function colorOf(i, n){ let c = i % 3; if (i === n - 1 && c === 0 && n > 1) c = 1; return c; }
+
+function drawWheel(){
+  const it = live(), n = it.length;
+  code.textContent = (hash(it.join("\n")).toString(36).toUpperCase() + "0000").slice(0, 4);
+  if (n < MIN){
+    wh.innerHTML = '<circle cx="200" cy="200" r="192" fill="#fff" stroke="#1b1b1b" stroke-width="8"/><text x="200" y="300" text-anchor="middle" font-size="18" fill="#1b1b1b">항목을 2개 이상 넣어주세요</text>';
+    return;
+  }
+  const a = 360 / n, fs = n <= 4 ? 18 : n <= 6 ? 21 : n <= 9 ? 18 : 15, cap = n <= 4 ? 12 : 8;
+  let h = "";
+  it.forEach((t, i) => {
+    const s = (i * a - 90) * Math.PI / 180, e = ((i + 1) * a - 90) * Math.PI / 180;
+    const x1 = 200 + 190 * Math.cos(s), y1 = 200 + 190 * Math.sin(s);
+    const x2 = 200 + 190 * Math.cos(e), y2 = 200 + 190 * Math.sin(e);
+    const c = colorOf(i, n);
+    const cut = x => x.length > cap ? x.slice(0, cap - 1) + "…" : x;
+    const parts = n <= 4 && t.includes("+") ? [t.slice(0, t.indexOf("+")).trim(), "+ " + t.slice(t.indexOf("+") + 1).trim()] : [t];
+    const tc = c === 2 ? "#ffffff" : "#1b1b1b", rotA = (i * a + a / 2 - 90).toFixed(2);
+    h += `<path d="M200 200 L${x1.toFixed(2)} ${y1.toFixed(2)} A190 190 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${COLORS[c]}" stroke="#1b1b1b" stroke-width="2"/>`;
+    if (n <= 4){
+      const mid = i * a + a / 2, flip = mid > 90 && mid < 270;
+      const ang = (flip ? mid + 180 : mid).toFixed(2), gap = fs + 8;
+      parts.forEach((p, k) => {
+        const y = 200 + (flip ? 112 : -112) + (k - (parts.length - 1) / 2) * gap;
+        h += `<text transform="rotate(${ang} 200 200)" x="200" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(p))}</text>`;
+      });
+    } else {
+      parts.forEach((p, k) => {
+        const y = 200 + (k - (parts.length - 1) / 2) * (fs + 6);
+        h += `<text transform="rotate(${rotA} 200 200)" x="362" y="${y}" text-anchor="end" dominant-baseline="middle" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(p))}</text>`;
+      });
+    }
+  });
+  h += '<circle cx="200" cy="200" r="192" fill="none" stroke="#1b1b1b" stroke-width="8"/>';
+  wh.innerHTML = h;
+}
+
+function drawList(){
+  const n = items.length;
+  list.innerHTML = items.map((t, i) => {
+    const c = colorOf(i, n);
+    return `<li><span class="dot" style="background:${COLORS[c]};color:${c === 2 ? "#fff" : "#1b1b1b"}">${i + 1}</span>` +
+      `<input type="text" id="item-${i}" data-i="${i}" value="${esc(t)}" maxlength="20" aria-label="${i + 1}번 항목"${locked ? " disabled" : ""}>` +
+      `<button class="del" type="button" data-del="${i}" aria-label="${i + 1}번 항목 삭제"${locked ? " disabled" : ""}>×</button></li>`;
+  }).join("");
+}
+
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(live())); } catch (e) {}
+}
+function changed(redrawList){
+  if (redrawList) drawList();
+  drawWheel();
+  save();
+  $("linkBox").classList.remove("on");
+  $("ok").textContent = "";
+  if (lastRound !== null) jumpTo(lastRound);
+}
+function setLock(v){
+  locked = v;
+  list.querySelectorAll("input,button").forEach(el => el.disabled = v);
+  newItem.disabled = v;
+}
+
+function setRot(deg, animate){
+  wh.style.transition = animate && !reduce.matches ? `transform ${SPIN}ms cubic-bezier(.12,.7,.08,1)` : "none";
+  wh.style.transform = `rotate(${deg}deg)`;
+  rot = deg;
+}
+function hhmm(t){ const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+
+function showResult(round, fresh){
+  const it = live();
+  if (it.length < MIN){ rb.textContent = "-"; hist.innerHTML = ""; return; }
+  rb.textContent = it[result(round).i];
+  res.querySelector("small").textContent = hhmm(round) + " 결과";
+  if (fresh){ res.classList.remove("pop"); void res.offsetWidth; res.classList.add("pop"); }
+  let h = "";
+  for (let k = 0; k < 5; k++){ const r = round - k * ROUND; h += `<li><span>${hhmm(r)}</span><span>${esc(it[result(r).i])}</span></li>`; }
+  hist.innerHTML = h;
+}
+function jumpTo(round){
+  if (live().length < MIN){ showResult(round, false); return; }
+  setRot(result(round).angle, false);
+  showResult(round, false);
+}
+function spin(round){
+  const target = result(round).angle;
+  const cur = ((rot % 360) + 360) % 360;
+  setRot(rot + 360 * 6 + (((target - cur) % 360) + 360) % 360, true);
+  setLock(true);
+  hub.textContent = "돌아가는 중";
+  spinningUntil = Date.now() + (reduce.matches ? 0 : SPIN);
+  setTimeout(() => { showResult(round, true); setLock(false); }, reduce.matches ? 50 : SPIN + 60);
+}
+function tick(){
+  const now = Date.now();
+  const cur = Math.floor(now / ROUND) * ROUND;
+  const left = Math.ceil((cur + ROUND - now) / 1000);
+  cd.textContent = left;
+  if (now >= spinningUntil) hub.textContent = left <= 5 ? left + "초 전" : "대기 중";
+  if (cur !== lastRound){
+    const first = lastRound === null;
+    lastRound = cur;
+    if (live().length >= MIN && !first && now - cur < 3000) spin(cur);
+    else jumpTo(cur);
+  }
+}
+
+/* 편집 */
+list.addEventListener("input", e => {
+  const i = e.target.dataset.i;
+  if (i === undefined) return;
+  items[+i] = e.target.value;
+  err.textContent = "";
+  changed(false);
+});
+list.addEventListener("change", e => {
+  const i = e.target.dataset.i;
+  if (i !== undefined && !e.target.value.trim()){
+    if (items.length > MIN){ items.splice(+i, 1); changed(true); }
+    else { err.textContent = "항목은 최소 2개가 필요해요. 내용을 입력해주세요."; }
+  }
+});
+list.addEventListener("click", e => {
+  const b = e.target.closest("[data-del]");
+  if (!b) return;
+  if (items.length <= MIN){ err.textContent = "항목은 최소 2개가 필요해요."; return; }
+  items.splice(+b.dataset.del, 1);
+  err.textContent = "";
+  changed(true);
+});
+$("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = newItem.value.trim();
+  if (!v){ err.textContent = "추가할 항목을 입력해주세요."; newItem.focus(); return; }
+  if (items.length >= MAX){ err.textContent = "항목은 최대 12개까지 넣을 수 있어요."; return; }
+  items.push(v);
+  newItem.value = "";
+  err.textContent = "";
+  changed(true);
+  newItem.focus();
+});
+newItem.addEventListener("input", () => { err.textContent = ""; });
+$("reset").addEventListener("click", () => { items = DEF.slice(); err.textContent = ""; changed(true); });
+
+$("copy").addEventListener("click", async () => {
+  const it = live();
+  if (it.length < MIN){ err.textContent = "항목을 2개 이상 넣어주세요."; return; }
+  const c = encode(it);
+  try { location.hash = c; } catch (e) {}
+  const url = PAGE + "#" + c;
+  const box = $("linkBox"), inp = $("link"), ok = $("ok");
+  inp.value = url;
+  try { await navigator.clipboard.writeText(url); ok.textContent = "복사했어요. 단톡방에 붙여넣으세요."; box.classList.remove("on"); }
+  catch (e) { ok.textContent = "아래 링크를 길게 눌러 복사하세요."; box.classList.add("on"); inp.focus(); inp.select(); }
+});
+
+function fromHash(){
+  const arr = decode(decodeURIComponent((location.hash || "").slice(1)));
+  if (arr){ items = arr; changed(true); return true; }
+  return false;
+}
+addEventListener("hashchange", fromHash);
+
+function start(data){
+  if (!fromHash()){
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    const base = Array.isArray(data.items) ? data.items : Array.isArray(saved) ? saved : DEF;
+    items = clean(base).length >= MIN ? clean(base) : DEF.slice();
+    drawList(); drawWheel();
+  }
+  tick();
+  setInterval(tick, 200);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ items: items.slice() }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
