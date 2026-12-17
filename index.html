@@ -69,7 +69,7 @@ button:disabled{cursor:default}
     <svg class="deco" style="width:44px;height:44px;left:-8px;top:54px;transform:rotate(-24deg)" aria-hidden="true"><use href="#leaf"/></svg>
     <svg class="deco" style="width:30px;height:30px;right:-4px;top:150px;transform:rotate(18deg)" aria-hidden="true"><use href="#leaf"/></svg>
     <svg class="deco" style="width:40px;height:40px;left:-10px;top:330px;transform:rotate(40deg)" aria-hidden="true"><use href="#leaf"/></svg>
-    <p>누구든 돌리기를 누르면 접속한 모두의 화면에서 같이 돌아가요.</p>
+    <p>돌릴 때마다 항목별 확률이 새로 정해져요(합계 100%). 누구든 누르면 모두의 화면에서 같이 돌아가요.</p>
     <div class="stage">
       <div class="wheel">
         <svg class="pin" viewBox="0 0 100 100" aria-hidden="true"><use href="#leaf"/></svg>
@@ -107,6 +107,7 @@ input:disabled{opacity:.6}
 #hist li:first-child span:last-child{color:var(--brand-ink)}
 #hist li span:first-child{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;font-size:14px}
 #hist li span:last-child{text-align:right}
+#hist em{font-style:normal;color:var(--muted);font-weight:500;font-size:14px;margin-left:4px}
 #hist:empty::before{content:"아직 돌린 기록이 없어요. 첫 번째로 돌려보세요.";color:var(--muted);font-size:14px}
 .land{display:block;width:100%;height:84px;margin-top:28px}
 .sign{margin:8px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:16px}
@@ -164,29 +165,47 @@ let items = DEF.slice(), rot = 0, spinning = false, sb = null, ch = null, histor
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 const clean = arr => (Array.isArray(arr) ? arr : []).map(s => String(s).trim()).filter(Boolean).slice(0, MAX);
 function colorOf(i, n){ let c = i % 3; if (i === n - 1 && c === 0 && n > 1) c = 1; return c; }
+function weightsOf(it, w){
+  const n = it.length;
+  if (!Array.isArray(w) || w.length !== n) return null;
+  const t = w.reduce((x, y) => x + (+y || 0), 0);
+  return t > 0 ? w.map(v => (+v || 0) / t * 100) : null;
+}
+let lastSpin = null;
+const sameItems = sp => !!sp && JSON.stringify(clean(sp.items)) === JSON.stringify(clean(items));
+const curW = () => sameItems(lastSpin) ? lastSpin.weights : null;
+const pctOf = sp => { const p = weightsOf(clean(sp.items), sp.weights); return p ? Math.round(p[sp.pick]) : null; };
 function showWarn(t){ warn.textContent = t; warn.classList.toggle("on", !!t); }
 function hms(t){ const d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(v => String(v).padStart(2, "0")).join(":"); }
 
-function drawWheel(arr){
+function drawWheel(arr, w){
   const it = clean(arr), n = it.length;
   if (n < MIN){ wh.innerHTML = '<circle cx="200" cy="200" r="193" fill="#fff" stroke="#e14d00" stroke-width="8"/>'; return; }
-  const a = 360 / n, fs = n <= 4 ? 18 : n <= 6 ? 21 : n <= 9 ? 18 : 15, cap = n <= 4 ? 12 : 8;
-  let h = "";
+  const pct = weightsOf(it, w), share = pct || it.map(() => 100 / n);
+  const fs = n <= 4 ? 18 : n <= 6 ? 19 : n <= 9 ? 17 : 14, cap = n <= 4 ? 12 : 7;
+  const F = 'font-family="Pretendard, -apple-system, sans-serif" font-weight="700"';
+  let h = "", st = 0;
   it.forEach((t, i) => {
-    const s = (i * a - 90) * Math.PI / 180, e = ((i + 1) * a - 90) * Math.PI / 180;
-    const x1 = 200 + 190 * Math.cos(s), y1 = 200 + 190 * Math.sin(s), x2 = 200 + 190 * Math.cos(e), y2 = 200 + 190 * Math.sin(e);
-    const c = colorOf(i, n), tc = INKS[c];
+    const a = share[i] * 3.6, e0 = st, e1 = st + a; st = e1;
+    const s0 = (e0 - 90) * Math.PI / 180, s1 = (e1 - 90) * Math.PI / 180;
+    const x1 = 200 + 190 * Math.cos(s0), y1 = 200 + 190 * Math.sin(s0), x2 = 200 + 190 * Math.cos(s1), y2 = 200 + 190 * Math.sin(s1);
+    const c = colorOf(i, n), tc = INKS[c], mid = e0 + a / 2;
     const cut = x => x.length > cap ? x.slice(0, cap - 1) + "…" : x;
-    const parts = n <= 4 && t.includes("+") ? [t.slice(0, t.indexOf("+")).trim(), "+ " + t.slice(t.indexOf("+") + 1).trim()] : [t];
+    const per = pct ? Math.round(pct[i]) + "%" : "";
     h += `<path d="M200 200 L${x1.toFixed(2)} ${y1.toFixed(2)} A190 190 0 ${a > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${COLORS[c]}" stroke="#ffffff" stroke-width="3"/>`;
     if (n <= 4){
-      const mid = i * a + a / 2, flip = mid > 90 && mid < 270, ang = (flip ? mid + 180 : mid).toFixed(2), gap = fs + 8;
-      parts.forEach((p, k) => {
-        const y = 200 + (flip ? 112 : -112) + (k - (parts.length - 1) / 2) * gap;
-        h += `<text transform="rotate(${ang} 200 200)" x="200" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="Pretendard, -apple-system, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(p))}</text>`;
+      const small = a < 50;
+      let parts = small ? [] : (t.includes("+") ? [t.slice(0, t.indexOf("+")).trim(), "+ " + t.slice(t.indexOf("+") + 1).trim()] : [t]).map(cut);
+      const flip = mid > 90 && mid < 270, ang = (flip ? mid + 180 : mid).toFixed(2), gap = fs + 8;
+      const lines = per ? parts.concat([per]) : parts;
+      lines.forEach((p, k) => {
+        const y = 200 + (flip ? 112 : -112) + (k - (lines.length - 1) / 2) * gap;
+        const isPer = per && k === lines.length - 1;
+        h += `<text transform="rotate(${ang} 200 200)" x="200" y="${y}" text-anchor="middle" dominant-baseline="middle" ${F} font-size="${isPer ? fs + 4 : fs}" fill="${tc}"${isPer && parts.length ? ' opacity=".85"' : ""}>${esc(p)}</text>`;
       });
     } else {
-      h += `<text transform="rotate(${(i * a + a / 2 - 90).toFixed(2)} 200 200)" x="362" y="200" text-anchor="end" dominant-baseline="middle" font-family="Pretendard, -apple-system, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${esc(cut(t))}</text>`;
+      const label = a < 22 ? per : (per ? cut(t) + " " + per : cut(t));
+      h += `<text transform="rotate(${(mid - 90).toFixed(2)} 200 200)" x="362" y="200" text-anchor="end" dominant-baseline="middle" ${F} font-size="${fs}" fill="${tc}">${esc(label)}</text>`;
     }
   });
   h += '<circle cx="200" cy="200" r="193" fill="none" stroke="#e14d00" stroke-width="8"/>';
@@ -204,8 +223,10 @@ function drawList(){
 }
 
 function angleOf(s){
-  const n = clean(s.items).length, a = 360 / n;
-  return ((360 - (s.pick * a + a / 2) + s.jitter * a * 0.7) % 360 + 360) % 360;
+  const it = clean(s.items), n = it.length, p = weightsOf(it, s.weights) || it.map(() => 100 / n);
+  let st = 0; for (let i = 0; i < s.pick; i++) st += p[i] * 3.6;
+  const w = p[s.pick] * 3.6;
+  return ((360 - (st + w / 2) + s.jitter * w * 0.7) % 360 + 360) % 360;
 }
 function setRot(deg, animate){
   wh.style.transition = animate && !reduce.matches ? `transform ${SPIN}ms cubic-bezier(.12,.7,.08,1)` : "none";
@@ -220,11 +241,12 @@ function setSpinning(v){
   newItem.disabled = v; $("reset").disabled = v;
 }
 function renderHist(){
-  hist.innerHTML = history.slice(0, 10).map(s => `<li><span>${hms(s.created_at)}</span><span>${esc(clean(s.items)[s.pick] ?? "-")}</span></li>`).join("");
+  hist.innerHTML = history.slice(0, 10).map(s => { const p = pctOf(s); return `<li><span>${hms(s.created_at)}</span><span>${esc(clean(s.items)[s.pick] ?? "-")}${p !== null ? ` <em>${p}%</em>` : ""}</span></li>`; }).join("");
 }
 function showResult(s, fresh){
   rb.textContent = clean(s.items)[s.pick] ?? "-";
-  res.querySelector("small").textContent = hms(s.created_at) + " 결과";
+  const p = pctOf(s);
+  res.querySelector("small").textContent = hms(s.created_at) + " 결과" + (p !== null ? ` · 이번 판 확률 ${p}%` : "");
   if (fresh){ res.classList.remove("pop"); void res.offsetWidth; res.classList.add("pop"); leaves(); }
 }
 function leaves(){
@@ -248,19 +270,20 @@ function onSpin(s){
   if (!s || seen.has(s.id)) return;
   seen.add(s.id);
   history.unshift(s);
+  lastSpin = s;
   const age = Date.now() - new Date(s.created_at).getTime();
-  drawWheel(s.items);
+  drawWheel(s.items, s.weights);
   if (age > SPIN + 2000){ setRot(angleOf(s), false); showResult(s, false); renderHist(); return; }
   const cur = ((rot % 360) + 360) % 360;
   setRot(rot + 360 * 6 + ((angleOf(s) - cur) % 360 + 360) % 360, true);
   setSpinning(true);
-  res.querySelector("small").textContent = "두근두근...";
+  res.querySelector("small").textContent = "이번 판 확률이 정해졌어요. 두근두근...";
   rb.textContent = "?";
   setTimeout(() => {
     showResult(s, true); renderHist(); setSpinning(false);
     if (pendingItems){ items = pendingItems; pendingItems = null; drawList(); }
-    drawWheel(items);
-    setRot(rot, false);
+    drawWheel(items, curW());
+    if (!sameItems(s)) setRot(0, false);
   }, reduce.matches ? 60 : SPIN + 80);
 }
 
@@ -271,7 +294,7 @@ function onItems(arr){
   const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.i !== undefined;
   items = next;
   if (!focused) drawList();
-  drawWheel(items);
+  drawWheel(items, curW());
 }
 
 async function pushItems(){
@@ -284,7 +307,7 @@ async function pushItems(){
 }
 function changed(redraw){
   if (redraw) drawList();
-  drawWheel(items);
+  drawWheel(items, curW());
   clearTimeout(saveTimer);
   saveTimer = setTimeout(pushItems, 500);
 }
@@ -310,7 +333,7 @@ list.addEventListener("input", e => {
   const i = e.target.dataset.i;
   if (i === undefined) return;
   items[+i] = e.target.value; err.textContent = "";
-  drawWheel(items);
+  drawWheel(items, curW());
 });
 list.addEventListener("change", e => {
   const i = e.target.dataset.i;
@@ -341,7 +364,7 @@ go.addEventListener("click", doSpin);
 hub.addEventListener("click", doSpin);
 
 async function init(){
-  drawList(); drawWheel(items);
+  drawList(); drawWheel(items, curW());
   if (!window.supabase || /^여기에/.test(SUPABASE_URL) || /^여기에/.test(SUPABASE_KEY)){
     $("who").textContent = "설정 필요";
     showWarn("수파베이스 URL과 키가 아직 안 들어갔어요. index.html 위쪽 두 줄에 붙여넣어주세요.");
@@ -352,15 +375,16 @@ async function init(){
   if (error){ $("who").textContent = "연결 실패"; showWarn("연결하지 못했어요: " + error.message); return; }
   if (!room){ await sb.from("rooms").insert({ id: ROOM, items: DEF }); room = { items: DEF }; }
   items = clean(room.items).length >= MIN ? clean(room.items) : DEF.slice();
-  drawList(); drawWheel(items);
+  drawList(); drawWheel(items, curW());
 
   const { data: last } = await sb.from("spins").select("*").eq("room", ROOM).order("id", { ascending: false }).limit(10);
   history = (last || []).slice();
   history.forEach(s => seen.add(s.id));
   if (history[0]){
-    drawWheel(history[0].items); setRot(angleOf(history[0]), false); showResult(history[0], false);
-    drawWheel(items);
-    if (JSON.stringify(clean(history[0].items)) !== JSON.stringify(items)) setRot(0, false);
+    lastSpin = history[0];
+    setRot(angleOf(history[0]), false); showResult(history[0], false);
+    drawWheel(items, curW());
+    if (!sameItems(history[0])) setRot(0, false);
   }
   renderHist();
 
